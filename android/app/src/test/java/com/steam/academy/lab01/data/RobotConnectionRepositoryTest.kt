@@ -6,6 +6,7 @@ import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.ExperimentalOkHttpApi
+import okhttp3.OkHttpClient
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import org.junit.After
@@ -26,6 +27,16 @@ class RobotConnectionRepositoryTest {
     private val incomingMessages = LinkedBlockingQueue<String>()
     private var serverWebSocket: WebSocket? = null
     private var repository: RobotConnectionRepository? = null
+    private var testClient: OkHttpClient? = null
+
+    private fun newRepo(): RobotConnectionRepository {
+        val c = OkHttpClient.Builder()
+            .connectTimeout(2, TimeUnit.SECONDS)
+            .readTimeout(2, TimeUnit.SECONDS)
+            .build()
+        testClient = c
+        return RobotConnectionRepository(client = c).also { repository = it }
+    }
 
     @Before
     fun setUp() {
@@ -52,17 +63,20 @@ class RobotConnectionRepositoryTest {
 
     @After
     fun tearDown() {
-        repository?.close()
+        runCatching { repository?.close() }
         repository = null
-        serverWebSocket?.close(1000, "test end")
+        runCatching { serverWebSocket?.cancel() }
         serverWebSocket = null
-        runCatching { server.shutdown() }
+        runCatching { testClient?.connectionPool?.evictAll() }
+        runCatching { testClient?.dispatcher?.executorService?.shutdownNow() }
+        testClient = null
+        runCatching { server.close() }
     }
 
     @Test
     fun testTwinMessageSentFirstOnConnection() = runBlocking {
         val esp32Ip = "127.0.0.1:${server.port}"
-        val repo = RobotConnectionRepository().also { repository = it }
+        val repo = newRepo()
 
         repo.connect(esp32Ip, "192.168.1.20")
 
@@ -76,7 +90,7 @@ class RobotConnectionRepositoryTest {
     @Test
     fun testStateParsingAndErrorHandling() = runBlocking {
         val esp32Ip = "127.0.0.1:${server.port}"
-        val repo = RobotConnectionRepository().also { repository = it }
+        val repo = newRepo()
 
         repo.connect(esp32Ip, "192.168.1.20")
         val firstMessage = incomingMessages.poll(3, TimeUnit.SECONDS)
@@ -128,7 +142,7 @@ class RobotConnectionRepositoryTest {
     @Test
     fun testPeriodicMoveMessagesAndStopOnRelease() = runBlocking {
         val esp32Ip = "127.0.0.1:${server.port}"
-        val repo = RobotConnectionRepository().also { repository = it }
+        val repo = newRepo()
 
         repo.connect(esp32Ip, "192.168.1.20")
         val twinMsg = incomingMessages.poll(3, TimeUnit.SECONDS)
@@ -165,7 +179,7 @@ class RobotConnectionRepositoryTest {
     @Test
     fun testStopBlocksLateMoveFrames() = runBlocking {
         val esp32Ip = "127.0.0.1:${server.port}"
-        val repo = RobotConnectionRepository().also { repository = it }
+        val repo = newRepo()
 
         repo.connect(esp32Ip, "192.168.1.20")
         assertNotNull(incomingMessages.poll(3, TimeUnit.SECONDS))
