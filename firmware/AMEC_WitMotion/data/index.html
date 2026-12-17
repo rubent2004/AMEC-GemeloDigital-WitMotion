@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>AMEC · Brazalete y gemelo digital</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<!-- ===================== Encabezado y estado ===================== -->
+<header class="top">
+  <div class="marca">
+    <svg viewBox="0 0 40 40" aria-hidden="true" class="logo">
+      <rect x="9" y="8" width="22" height="24" rx="6" fill="currentColor" opacity=".18"/>
+      <rect x="9" y="8" width="22" height="24" rx="6" fill="none" stroke="currentColor" stroke-width="2.4"/>
+      <rect x="4" y="13" width="5" height="14" rx="2" fill="currentColor"/>
+      <rect x="31" y="13" width="5" height="14" rx="2" fill="currentColor"/>
+      <circle cx="16" cy="15" r="2.2" fill="currentColor"/><circle cx="24" cy="15" r="2.2" fill="currentColor"/>
+    </svg>
+    <div><h1>AMEC</h1><span>Brazalete · Gemelo digital</span></div>
+  </div>
+  <ul class="chips" aria-label="Estado de las conexiones">
+    <li id="chipEsp" class="chip"><i></i><span>ESP32</span></li>
+    <li id="chipImu" class="chip"><i></i><span>Brazalete</span></li>
+    <li id="chipTwin" class="chip"><i></i><span>Gemelo</span></li>
+    <li id="chipWifi" class="chip wifi" title="Señal Wi-Fi">
+      <svg viewBox="0 0 20 16" aria-hidden="true"><rect class="b1" x="1" y="11" width="3" height="4" rx="1"/><rect class="b2" x="6" y="8" width="3" height="7" rx="1"/><rect class="b3" x="11" y="5" width="3" height="10" rx="1"/><rect class="b4" x="16" y="1" width="3" height="14" rx="1"/></svg>
+      <span id="wifiTxt">—</span>
+    </li>
+  </ul>
+</header>
+
+<main>
+
+<!-- ===================== Brazalete desconectado ===================== -->
+<section id="vistaSinBrazalete" class="card hero" hidden>
+  <svg viewBox="0 0 200 120" class="ilus" aria-hidden="true">
+    <g class="pulso"><circle cx="150" cy="40" r="10"/><circle cx="150" cy="40" r="22"/><circle cx="150" cy="40" r="34"/></g>
+    <rect x="30" y="56" width="110" height="34" rx="17" class="piel"/>
+    <rect x="92" y="48" width="26" height="50" rx="7" class="banda"/>
+    <rect x="97" y="58" width="16" height="30" rx="4" class="sensor"/>
+    <path d="M146 30 l8 10 -8 10 M146 40 h-1" class="bt"/>
+  </svg>
+  <h2>Buscando el brazalete…</h2>
+  <p>Enciende el BWT901CL (luz azul parpadeando) y mantenlo cerca del ESP32. Se conecta solo.</p>
+</section>
+
+<!-- ===================== Asistente de calibración ===================== -->
+<section id="vistaCal" class="card hero cal" hidden aria-live="polite">
+  <ol class="pasos" id="pasos">
+    <li data-p="0"><b>1</b><span>Neutro</span></li>
+    <li data-p="1"><b>2</b><span>Avanzar</span></li>
+    <li data-p="2"><b>3</b><span>Girar</span></li>
+  </ol>
+
+  <div class="cal-cuerpo">
+    <div class="cal-ilus">
+      <!-- Paso 1: mano quieta y recta -->
+      <svg viewBox="0 0 260 170" class="ilus" data-ilus="0" aria-hidden="true">
+        <line x1="20" y1="132" x2="240" y2="132" class="suelo"/>
+        <g><rect x="22" y="76" width="128" height="28" rx="14" class="piel"/>
+           <rect x="112" y="68" width="24" height="44" rx="7" class="banda"/><rect x="117" y="78" width="14" height="24" rx="3" class="sensor"/>
+           <g class="mano"><rect x="146" y="78" width="66" height="22" rx="11" class="piel"/><rect x="150" y="70" width="30" height="12" rx="6" class="piel"/></g></g>
+        <g transform="translate(130 150)"><rect x="-46" y="-9" width="92" height="18" rx="9" class="nivel"/><circle cx="0" cy="0" r="6" class="burbuja"/></g>
+      </svg>
+      <!-- Paso 2: mano hacia adelante/arriba -->
+      <svg viewBox="0 0 260 170" class="ilus" data-ilus="1" aria-hidden="true">
+        <g><rect x="22" y="86" width="128" height="28" rx="14" class="piel"/>
+           <rect x="112" y="78" width="24" height="44" rx="7" class="banda"/><rect x="117" y="88" width="14" height="24" rx="3" class="sensor"/>
+           <g class="mano anim-arriba"><rect x="146" y="88" width="66" height="22" rx="11" class="piel"/><rect x="150" y="80" width="30" height="12" rx="6" class="piel"/></g></g>
+        <path d="M222 92 A70 70 0 0 0 196 34" class="flecha"/><path d="M188 40 l8 -8 2 11" class="flecha"/>
+        <text x="232" y="58" class="etq">30°+</text>
+      </svg>
+      <!-- Paso 3: girar la muñeca a la izquierda (vista de frente) -->
+      <svg viewBox="0 0 260 170" class="ilus" data-ilus="2" aria-hidden="true">
+        <circle cx="130" cy="88" r="34" class="piel-osc"/>
+        <g class="mano anim-giro"><rect x="78" y="78" width="104" height="22" rx="11" class="piel"/><rect x="118" y="62" width="24" height="54" rx="7" class="banda"/></g>
+        <path d="M188 46 A72 72 0 0 0 72 46" class="flecha"/><path d="M80 36 l-9 10 12 3" class="flecha"/>
+        <text x="130" y="160" class="etq" text-anchor="middle">como una perilla, hacia la izquierda</text>
+      </svg>
+      <!-- Volver a neutro -->
+      <svg viewBox="0 0 260 170" class="ilus" data-ilus="3" aria-hidden="true">
+        <g><rect x="22" y="76" width="128" height="28" rx="14" class="piel"/>
+           <rect x="112" y="68" width="24" height="44" rx="7" class="banda"/><rect x="117" y="78" width="14" height="24" rx="3" class="sensor"/>
+           <g class="mano anim-volver"><rect x="146" y="78" width="66" height="22" rx="11" class="piel"/><rect x="150" y="70" width="30" height="12" rx="6" class="piel"/></g></g>
+        <circle cx="200" cy="40" r="16" class="ok-c"/><path d="M192 40 l6 6 10 -12" class="ok-v"/>
+      </svg>
+    </div>
+
+    <div class="cal-info">
+      <h2 id="calTitulo">Mano quieta</h2>
+      <p id="calTexto">Pon la mano recta, como si sostuvieras un control, y no la muevas.</p>
+      <p id="calAviso" class="cal-aviso" hidden></p>
+      <div class="anillos">
+        <svg viewBox="0 0 120 120" class="anillo" aria-hidden="true">
+          <circle cx="60" cy="60" r="50" class="pista"/>
+          <circle cx="60" cy="60" r="50" class="avance" id="ringAngulo" pathLength="100"/>
+          <circle cx="60" cy="60" r="38" class="pista fina"/>
+          <circle cx="60" cy="60" r="38" class="sostener" id="ringSostener" pathLength="100"/>
+        </svg>
+        <div class="anillo-txt"><b id="calNum">—</b><span id="calSub">grados</span></div>
+      </div>
+      <p class="leyenda"><span class="pt a"></span>Inclinación <span class="pt s"></span>Sostener</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Tablero ===================== -->
+<div id="vistaTablero" class="tablero" hidden>
+
+  <div id="avisoSeguro" class="aviso" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/></svg>
+    <span id="avisoTxt">Seguro activo: vuelve la mano a neutro para mover el robot.</span>
+  </div>
+
+  <!-- Mando: lo que interpreta el brazalete -->
+  <section class="card">
+    <h2>Mando <small>lo que entiende el brazalete</small></h2>
+    <div class="mando">
+      <svg viewBox="-110 -110 220 220" class="pad" aria-label="Posición del mando">
+        <circle r="100" class="pad-fondo"/>
+        <circle r="100" class="pad-borde"/>
+        <circle id="padZona" r="37" class="pad-zona"/>
+        <line x1="-100" y1="0" x2="100" y2="0" class="pad-eje"/><line x1="0" y1="-100" x2="0" y2="100" class="pad-eje"/>
+        <path d="M0 -92 l-7 10 h14z" class="pad-flecha"/><path d="M0 92 l-7 -10 h14z" class="pad-flecha"/>
+        <path d="M-92 0 l10 -7 v14z" class="pad-flecha"/><path d="M92 0 l-10 -7 v14z" class="pad-flecha"/>
+        <text y="-70" class="pad-etq">ADELANTE</text><text y="78" class="pad-etq">ATRÁS</text>
+        <text x="-62" y="4" class="pad-etq">IZQ</text><text x="62" y="4" class="pad-etq">DER</text>
+        <line id="padLinea" x1="0" y1="0" x2="0" y2="0" class="pad-linea"/>
+        <circle id="padPunto" r="13" class="pad-punto"/>
+      </svg>
+      <ul class="gestos">
+        <li><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="22" width="18" height="8" rx="4" class="piel"/><g transform="rotate(-30 22 26)"><rect x="22" y="22" width="14" height="8" rx="4" class="piel"/></g></svg>
+          <div><b>Avanzar</b><span>adelante / arriba</span></div><meter id="mAvance" min="-1" max="1" value="0"></meter><em id="gAvance">—</em></li>
+        <li><svg viewBox="0 0 40 40" aria-hidden="true"><g transform="rotate(-30 20 20)"><rect x="6" y="16" width="28" height="8" rx="4" class="piel"/></g><path d="M30 8 A14 14 0 0 0 10 8" class="mini-flecha"/></svg>
+          <div><b>Girar muñeca</b><span>+ izquierda</span></div><meter id="mMuneca" min="-1" max="1" value="0"></meter><em id="gMuneca">—</em></li>
+        <li><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="26" r="4" class="piel"/><path d="M20 26 L8 10" class="mini-linea"/><path d="M20 26 L32 10" class="mini-linea tenue"/></svg>
+          <div><b>Apuntar</b><span>+ izquierda</span></div><meter id="mApuntar" min="-1" max="1" value="0"></meter><em id="gApuntar">—</em></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Robot: velocidades y recorrido estimado -->
+  <section class="card">
+    <h2>Robot <small>velocidades y recorrido estimado</small></h2>
+    <div class="robot">
+      <div class="recorrido">
+        <canvas id="lienzo" aria-label="Recorrido estimado del robot"></canvas>
+        <button id="btnLimpiar" class="mini" type="button" title="Borrar recorrido">Borrar</button>
+      </div>
+      <div class="medidores">
+        <div class="medidor"><span>Avance</span><div class="barra-bi"><i id="barV"></i></div><b id="txtV">0.00 m/s</b></div>
+        <div class="medidor"><span>Giro</span><div class="barra-bi"><i id="barW"></i></div><b id="txtW">0.00 rad/s</b></div>
+        <div class="ruedas">
+          <div><div class="rueda"><i id="barL"></i></div><span>Izq</span><b id="txtL">0.0</b></div>
+          <svg viewBox="0 0 60 80" class="mini-robot" aria-hidden="true"><rect x="12" y="10" width="36" height="58" rx="9" class="cuerpo"/><rect x="4" y="34" width="8" height="22" rx="3" class="llanta"/><rect x="48" y="34" width="8" height="22" rx="3" class="llanta"/><rect x="22" y="4" width="16" height="8" rx="3" class="sonar"/></svg>
+          <div><div class="rueda"><i id="barR"></i></div><span>Der</span><b id="txtR">0.0</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Controles -->
+  <section class="card controles">
+    <h2>Controles</h2>
+    <div class="botones">
+      <button id="btnCal" type="button" class="sec">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/></svg>Recalibrar neutro</button>
+      <button id="btnGestos" type="button" class="sec">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14c3-6 13-6 16 0"/><path d="M16 9l4 5-6 1"/></svg>Configurar gestos</button>
+    </div>
+    <p class="nota">Recalibra cuando te pongas el brazalete o si el robot se mueve solo con la mano quieta.</p>
+  </section>
+
+  <!-- Gemelo digital -->
+  <section class="card">
+    <h2>Gemelo digital <small>CoppeliaSim</small></h2>
+    <div class="gemelo">
+      <svg viewBox="0 0 120 48" class="enlace" aria-hidden="true">
+        <rect x="2" y="12" width="30" height="24" rx="5" class="disp"/><text x="17" y="28" class="disp-t">ESP32</text>
+        <rect x="88" y="8" width="30" height="22" rx="3" class="disp"/><rect x="98" y="32" width="10" height="5" class="disp"/><text x="103" y="23" class="disp-t">PC</text>
+        <path id="enlaceLinea" d="M34 24 H86" class="linea"/>
+      </svg>
+      <p id="txtGemelo">Buscando la PC con CoppeliaSim…</p>
+    </div>
+    <details>
+      <summary>Fijar la IP de la PC a mano</summary>
+      <div class="fila"><input id="ipPc" inputmode="decimal" placeholder="192.168.1.50" aria-label="IP de la PC"><button id="btnIp" type="button" class="sec">Guardar</button></div>
+      <p class="nota">Normalmente no hace falta: el ESP32 encuentra la PC solo.</p>
+    </details>
+    <p class="sensor-crudo">Sensor: roll <span id="roll">—</span> · pitch <span id="pitch">—</span> · yaw <span id="yaw">—</span></p>
+  </section>
+</div>
+
+</main>
+
+<!-- Botón de paro: siempre visible -->
+<button id="btnStop" class="stop" type="button" aria-label="Detener el robot">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span>DETENER</span>
+</button>
+
+<footer><a href="/admin">Archivos de la página</a> · <span id="pie">—</span></footer>
+
+<script src="app.js"></script>
+</body>
+</html>

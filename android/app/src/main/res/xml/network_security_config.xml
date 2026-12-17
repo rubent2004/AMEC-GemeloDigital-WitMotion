@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The robot (ESP32) only speaks ws:// on the local network and its IP is entered by
+     the user at runtime, so it cannot be listed in a domain-config. This app connects
+     to nothing else. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

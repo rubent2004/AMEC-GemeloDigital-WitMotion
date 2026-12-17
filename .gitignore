@@ -1,0 +1,43 @@
+# Android / Gradle
+*.iml
+.gradle/
+.idea/
+.kotlin/
+local.properties
+**/build/
+**/captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.hprof
+*.jks
+*.keystore
+
+# Arduino / ESP32 & Secrets
+**/wifi_secrets.h
+**/secrets.h
+*.bin
+*.elf
+*.map
+*.partitions.bin
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS & Temp
+.DS_Store
+__MACOSX/
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+*.swp
+*~
