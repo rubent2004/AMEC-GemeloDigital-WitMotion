@@ -18,6 +18,10 @@ local.properties
 *.keystore
 
 # Arduino / ESP32 & Secrets
+# OJO: el firmware incluye "secretos.h" (en espanol). Los patrones en ingles
+# de abajo NO lo cubrian, y este repositorio es publico.
+# La plantilla secretos_ejemplo.h SI debe versionarse: no anadirla aqui.
+**/secretos.h
 **/wifi_secrets.h
 **/secrets.h
 *.bin
