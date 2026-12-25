@@ -218,12 +218,27 @@ const uint32_t IMU_GESTO_QUIETO_MS = 600;
 // (o configúrelas directamente desde la pestaña "Red" de la app Android).
 // El ESP32 SOLO ve redes de 2.4 GHz. Se prueban en orden, 15 s cada una.
 // La PC con CoppeliaSim debe estar en la misma red local (mismo router).
-// NOTA: No suba sus contraseñas reales a GitHub; use placeholders aquí o
-// un archivo local wifi_secrets.h (ya incluido en .gitignore).
+//
+// SUS CONTRASEÑAS NO VAN EN ESTE ARCHIVO. Este .ino se versiona y el
+// repositorio es público. Las credenciales reales van en wifi_secrets.h,
+// que está en .gitignore y nunca se sube:
+//
+//     cp wifi_secrets_ejemplo.h wifi_secrets.h    y edítelo
+//
+// Si no existe ese archivo, el firmware compila igual con los marcadores de
+// posición de abajo y la red se configura desde la pestaña "Red" de la app.
+#if __has_include("wifi_secrets.h")
+#include "wifi_secrets.h"
+#endif
+
 struct RedWiFi { const char* nombre; const char* clave; };
 const RedWiFi REDES_WIFI[] = {
+#ifdef WIFI_SECRETS_REDES
+  WIFI_SECRETS_REDES
+#else
   {"TU_RED_WIFI_2.4G", "TU_CONTRASENA_WIFI"},
   // {"OTRA_RED_2.4G", "OTRA_CONTRASENA"},
+#endif
 };
 const int NUM_REDES = sizeof(REDES_WIFI) / sizeof(REDES_WIFI[0]);
 int redActual = 0;
@@ -276,6 +291,23 @@ const int PIN_IN2 = 27;  // sentido motor izquierdo (L298N IN2)
 const int PIN_ENB = 23;  // PWM motor derecho    (L298N ENB)
 const int PIN_IN3 = 22;  // sentido motor derecho (L298N IN3)
 const int PIN_IN4 = 21;  // sentido motor derecho (L298N IN4)
+
+// Este chasis se cableo con la polaridad de los DOS motores invertida (por
+// falta de espacio no cabian de otra forma). Sin compensarlo, adelante va
+// atras Y la izquierda gira a la derecha: una sola inversion explica las dos,
+// porque girar es una rueda adelante y la otra atras.
+//
+// Se compensa en moverRueda(), en el ULTIMO paso antes de los pines, y no
+// antes. Es a proposito: aplicarVelocidad() ya ha escrito wIzquierda,
+// wDerecha, vActual y wActual -- lo que viaja al gemelo por UDP y a la app en
+// la trama "state" -- asi que esos valores siguen diciendo la verdad fisica.
+// Invirtiendo mas arriba, el robot andaria bien pero CoppeliaSim mostraria el
+// gemelo yendo al reves del robot real.
+//
+// Si algun dia se recablean los motores con la polaridad normal, basta con
+// poner esto en false. El arreglo "de verdad" son dos cables intercambiados en
+// los bornes del L298N.
+const bool MOTORES_INVERTIDOS = true;
 // Libres para la siguiente fase: GPIO 18 (TRIG) y 19 (ECHO) del HC-SR04.
 
 // LED azul de la placa DevKit V1. GPIO 2 es pin de arranque, pero usarlo como
@@ -329,7 +361,12 @@ unsigned long ultimoEnvioUdpMs = 0;
 
 bool wifiConectado = false;
 bool motoresListos = false;
-bool modoBrazalete = true;  // true = control por brazalete IMU, false = control manual desde app
+// Arranca en MANUAL a proposito. El brazalete es un accesorio, no un
+// requisito: con la bateria degradada no es fiable, y arrancar en su modo hacia
+// que cada reinicio -- incluido un bajon de tension o un grabado de firmware --
+// dejara el robot obedeciendo solo a un aparato que puede estar apagado.
+// Manual manda; al brazalete se entra a peticion expresa desde la app.
+bool modoBrazalete = false;  // true = control por brazalete IMU, false = control manual desde app
 
 DecodificadorAngulosWit decodificadorIMU;
 AngulosWit angulosIMU{};
@@ -388,6 +425,9 @@ void configurarMotores() {
 // Convierte una velocidad de rueda [rad/s] en sentido (IN) y potencia (PWM).
 // Lazo abierto: supone que la rueda gira proporcional al PWM (ver calibración).
 void moverRueda(int pinPwm, int pinA, int pinB, float w) {
+  // Cableado invertido: ver MOTORES_INVERTIDOS. Solo afecta a los dos
+  // digitalWrite de sentido; rapidez = fabs(w) no se entera del signo.
+  if (MOTORES_INVERTIDOS) w = -w;
   if (!motoresListos) {
     digitalWrite(pinA, LOW);
     digitalWrite(pinB, LOW);

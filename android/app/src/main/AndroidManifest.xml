@@ -19,10 +19,17 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.GemeloDigital">
+        <!--
+          launchMode=singleTask: sin esto, cada "Abrir en el telefono" desde el
+          reloj llega como un ACTION_VIEW nuevo y crea OTRA instancia encima,
+          tantas como veces se pulse. Con singleTask se trae al frente la que ya
+          existe y el intent entra por onNewIntent.
+        -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
+            android:launchMode="singleTask"
             android:theme="@style/Theme.GemeloDigital"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -30,7 +37,37 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!--
+              El reloj abre la app por aqui. No hay API para lanzar una app
+              cualquiera del telefono desde Wear: RemoteActivityHelper solo
+              acepta un ACTION_VIEW con CATEGORY_BROWSABLE, de ahi este enlace.
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="amec" android:host="control" />
+            </intent-filter>
         </activity>
+
+        <!--
+          Recibe lo que manda el reloj. El sistema lo arranca solo, lo que
+          despierta el proceso de la app sin que el usuario abra nada.
+        -->
+        <service
+            android:name=".data.WearListenerService"
+            android:exported="true"
+            tools:ignore="ExportedService">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/amec" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.CHANNEL_EVENT" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/amec" />
+            </intent-filter>
+        </service>
     </application>
 
 </manifest>

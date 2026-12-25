@@ -35,6 +35,9 @@ android {
 }
 
 dependencies {
+    // Enlace con el reloj (Data Layer por Bluetooth).
+    implementation(libs.play.services.wearable)
+
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

@@ -147,6 +147,11 @@ class RobotConnectionRepository(
         webSocket = null
         moveAllowed = false
         lastMoveSentAtMs.set(0L)
+        // Olvidar el ultimo estado. El ESP32 arranca SIEMPRE en modo brazalete
+        // (modoBrazalete = true), asi que tras un reinicio suyo -- y grabar el
+        // firmware es un reinicio -- la app creeria que sigue en manual, dejaria
+        // mandar ordenes y el robot las rechazaria con "move no disponible".
+        _lastState.value = null
         if (isUserDisconnect) {
             _connectionState.value = ConnectionState.Disconnected
             return
@@ -189,6 +194,7 @@ class RobotConnectionRepository(
         sendStop()
         webSocket?.close(1000, "User disconnect")
         webSocket = null
+        _lastState.value = null
         _connectionState.value = ConnectionState.Disconnected
     }
 

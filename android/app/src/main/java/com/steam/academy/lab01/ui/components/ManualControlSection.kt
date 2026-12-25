@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.RadioButtonChecked
+import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +58,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.steam.academy.lab01.domain.ManualInput
 import com.steam.academy.lab01.ui.viewmodel.Direction
 import java.util.Locale
 import kotlin.math.hypot
@@ -64,11 +66,16 @@ import kotlin.math.hypot
 @Composable
 fun ManualControlSection(
     enabled: Boolean,
-    useJoystick: Boolean,
+    manualInput: ManualInput,
     activeDirection: Direction,
     v: Float,
     w: Float,
-    onToggleStyle: (Boolean) -> Unit,
+    onSelectInput: (ManualInput) -> Unit,
+    /**
+     * Pad del reloj. Lo pone ControlScreen porque necesita `status` (de ahi
+     * salen la zona muerta y el limite) y los angulos que llegan del reloj.
+     */
+    watchPad: @Composable () -> Unit,
     onJoystickChanged: (Float, Float) -> Unit,
     onJoystickReleased: () -> Unit,
     onPressDirection: (Direction) -> Unit,
@@ -94,52 +101,60 @@ fun ManualControlSection(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                // Tres mandos ya no caben al lado del titulo: van en su
+                // propia fila para que no se desborden en pantallas estrechas.
+                Text(
+                    text = "Control Manual",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
                 ) {
-                    Text(
-                        text = "Control Manual",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
+                    FilterChip(
+                        selected = manualInput == ManualInput.JOYSTICK,
+                        onClick = { onSelectInput(ManualInput.JOYSTICK) },
+                        label = { Text("Joystick", style = MaterialTheme.typography.labelMedium) },
+                        leadingIcon = { Icon(Icons.Rounded.RadioButtonChecked, null, modifier = Modifier.size(16.dp)) },
+                        shape = CircleShape
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilterChip(
-                            selected = useJoystick,
-                            onClick = { onToggleStyle(true) },
-                            label = { Text("Joystick", style = MaterialTheme.typography.labelMedium) },
-                            leadingIcon = { Icon(Icons.Rounded.RadioButtonChecked, null, modifier = Modifier.size(16.dp)) },
-                            shape = CircleShape
-                        )
-                        FilterChip(
-                            selected = !useJoystick,
-                            onClick = { onToggleStyle(false) },
-                            label = { Text("Cruceta", style = MaterialTheme.typography.labelMedium) },
-                            leadingIcon = { Icon(Icons.Rounded.ControlCamera, null, modifier = Modifier.size(16.dp)) },
-                            shape = CircleShape
-                        )
-                    }
+                    FilterChip(
+                        selected = manualInput == ManualInput.DPAD,
+                        onClick = { onSelectInput(ManualInput.DPAD) },
+                        label = { Text("Cruceta", style = MaterialTheme.typography.labelMedium) },
+                        leadingIcon = { Icon(Icons.Rounded.ControlCamera, null, modifier = Modifier.size(16.dp)) },
+                        shape = CircleShape
+                    )
+                    FilterChip(
+                        selected = manualInput == ManualInput.WATCH,
+                        onClick = { onSelectInput(ManualInput.WATCH) },
+                        label = { Text("Reloj", style = MaterialTheme.typography.labelMedium) },
+                        leadingIcon = { Icon(Icons.Rounded.Watch, null, modifier = Modifier.size(16.dp)) },
+                        shape = CircleShape
+                    )
                 }
 
                 AnimatedContent(
-                    targetState = useJoystick,
+                    targetState = manualInput,
                     transitionSpec = { fadeIn() togetherWith fadeOut() },
                     label = "manualStyleAnim"
-                ) { joystick ->
-                    if (joystick) {
-                        AnalogJoystickPad(
+                ) { input ->
+                    when (input) {
+                        ManualInput.JOYSTICK -> AnalogJoystickPad(
                             enabled = enabled,
                             onChanged = onJoystickChanged,
                             onReleased = onJoystickReleased
                         )
-                    } else {
-                        ExpressiveDPad(
+                        ManualInput.DPAD -> ExpressiveDPad(
                             enabled = enabled,
                             activeDirection = activeDirection,
                             onPress = onPressDirection,
                             onRelease = onReleaseDirection
                         )
+                        // El reloj no se toca desde aqui: se arma en la muneca.
+                        ManualInput.WATCH -> watchPad()
                     }
                 }
             }

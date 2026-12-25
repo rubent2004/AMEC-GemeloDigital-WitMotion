@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.steam.academy.lab01.data.ConnectionState
 import com.steam.academy.lab01.ui.components.BraceletLiveDashboard
 import com.steam.academy.lab01.ui.components.BraceletSearchingCard
+import com.steam.academy.lab01.ui.components.WatchWaitingCard
 import com.steam.academy.lab01.ui.components.CalibrationWizardCard
 import com.steam.academy.lab01.ui.components.EmergencyStopButton
 import com.steam.academy.lab01.ui.components.ExpressiveTopStatusHeader
@@ -165,11 +166,35 @@ fun ControlScreen(
                     } else {
                         ManualControlSection(
                             enabled = uiState.isMotionEnabled,
-                            useJoystick = uiState.useJoystick,
+                            manualInput = uiState.manualInput,
                             activeDirection = uiState.activeDirection,
                             v = uiState.v,
                             w = uiState.w,
-                            onToggleStyle = viewModel::onToggleManualStyle,
+                            onSelectInput = viewModel::onSelectManualInput,
+                            watchPad = {
+                                // Mismo widget que muestra la postura del
+                                // WitMotion, alimentado con los angulos del
+                                // reloj en vez de con los del ESP32.
+                                if (status == null) {
+                                    WatchWaitingCard(armed = uiState.watchArmed)
+                                } else {
+                                    BraceletLiveDashboard(
+                                        status = status,
+                                        onRecalibrateNeutral = {},
+                                        onConfigureGestures = {},
+                                        title = "Mando del reloj",
+                                        subtitle = if (uiState.watchArmed) {
+                                            "Angulos que manda el reloj por Bluetooth"
+                                        } else {
+                                            "Toque la pantalla del reloj para armar"
+                                        },
+                                        forwardDeg = uiState.watchForwardDeg,
+                                        wristDeg = uiState.watchWristDeg,
+                                        pointDeg = uiState.watchPointDeg,
+                                        stale = uiState.watchArmed && !uiState.watchLive
+                                    )
+                                }
+                            },
                             onJoystickChanged = viewModel::onJoystickChanged,
                             onJoystickReleased = viewModel::onJoystickReleased,
                             onPressDirection = viewModel::onPressDirection,

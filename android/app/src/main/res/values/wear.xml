@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Capacidad que busca el reloj para saber si esta app existe y es
+      alcanzable, sin necesidad de una ida y vuelta. El nombre debe coincidir
+      con WearProtocol.CAPABILITY_PHONE en los dos modulos.
+    -->
+    <string-array name="android_wear_capabilities">
+        <item>amec_phone_control</item>
+    </string-array>
+</resources>

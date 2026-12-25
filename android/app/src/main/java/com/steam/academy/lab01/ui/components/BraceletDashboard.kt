@@ -53,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.steam.academy.lab01.data.RobotStatus
+import com.steam.academy.lab01.domain.WatchGesture
 import com.steam.academy.lab01.ui.theme.StatusOk
 import com.steam.academy.lab01.ui.theme.StatusWarn
 import kotlin.math.abs
@@ -156,17 +157,34 @@ fun BraceletLiveDashboard(
     status: RobotStatus,
     onRecalibrateNeutral: () -> Unit,
     onConfigureGestures: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    title: String = "Mando del brazalete",
+    subtitle: String = "Lo que interpreta el ESP32 en tiempo real",
+    // Por omision, los angulos del brazalete que publica el ESP32. El reloj
+    // pasa los suyos: sus angulos no pasan por el ESP32, asi que si el widget
+    // solo leyera `status` no habria forma de mostrarlos.
+    forwardDeg: Double = status.gAvance,
+    wristDeg: Double = status.gMuneca,
+    pointDeg: Double = status.gApuntar,
+    /** Fuente muda: los angulos estan congelados y el pad mentiria. */
+    stale: Boolean = false,
 ) {
     val haptic = LocalHapticFeedback.current
     val lim = status.lim.coerceAtLeast(1.0).toFloat()
     val dz = status.dz.toFloat()
-    val gA = status.gAvance.toFloat()
-    val gM = status.gMuneca.toFloat()
-    val gP = status.gApuntar.toFloat()
+    val gA = forwardDeg.toFloat()
+    val gM = wristDeg.toFloat()
+    val gP = pointDeg.toFloat()
 
     // Normalize pad coordinates: X = turn (-left, +right), Y = forward (-up, +down)
-    var rawX = (-(gM + gP) / lim)
+    //
+    // OJO: manda el giro MAS MARCADO de los dos, no la suma. Antes se sumaban,
+    // y eso hacia que el punto saliera de la zona muerta sin que el robot se
+    // moviera: dos gestos de 10 grados sumaban 20 y cruzaban el anillo, pero la
+    // ley de control (firmware y reloj) toma el maximo, y 10 < 15 no mueve
+    // nada. El dibujo marcaba un arranque que no ocurria.
+    val turn = WatchGesture.turnOf(gM.toDouble(), gP.toDouble()).toFloat()
+    var rawX = (-turn / lim)
     var rawY = (-gA / lim)
     val mag = hypot(rawX, rawY)
     if (mag > 1f) {
@@ -187,6 +205,7 @@ fun BraceletLiveDashboard(
     val isInDeadzone = abs(gA) < dz && abs(gM) < dz && abs(gP) < dz
 
     val safetyMessage = when {
+        stale -> "Sin senal de la fuente de gestos: el robot esta detenido."
         status.blocked -> "Seguro activo: vuelve la mano a neutro para mover el robot."
         status.wd == true -> "Parada por seguridad (watchdog): faltaron tramas del brazalete."
         else -> ""
@@ -241,12 +260,12 @@ fun BraceletLiveDashboard(
                 ) {
                     Column {
                         Text(
-                            text = "Mando del brazalete",
+                            text = title,
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Lo que interpreta el ESP32 en tiempo real",
+                            text = subtitle,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -256,7 +275,7 @@ fun BraceletLiveDashboard(
                         color = if (isInDeadzone) MaterialTheme.colorScheme.surfaceContainerHigh else StatusOk.copy(alpha = 0.2f)
                     ) {
                         Text(
-                            text = if (isInDeadzone) "NEUTRO" else "ACTIVO",
+                            text = if (stale) "SIN SENAL" else if (isInDeadzone) "NEUTRO" else "ACTIVO",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = if (isInDeadzone) MaterialTheme.colorScheme.onSurfaceVariant else StatusOk,
@@ -445,5 +464,43 @@ private fun GestureMeterRow(
             textAlign = TextAlign.End,
             modifier = Modifier.width(42.dp)
         )
+    }
+}
+
+/**
+ * Se muestra mientras el modo reloj esta elegido pero todavia no hay un estado
+ * del ESP32 del que sacar la zona muerta y el limite. Sin esos dos numeros el
+ * pad no podria dibujar sus anillos a escala.
+ */
+@Composable
+fun WatchWaitingCard(
+    armed: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = "Mando del reloj",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = if (armed) {
+                    "Reloj armado. Esperando telemetria del robot."
+                } else {
+                    "Abra AMEC en el reloj y toque la pantalla para armar."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }

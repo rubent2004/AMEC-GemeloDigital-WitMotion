@@ -24,4 +24,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "Gemelo Digital"
 include(":app")
+include(":wear")
  

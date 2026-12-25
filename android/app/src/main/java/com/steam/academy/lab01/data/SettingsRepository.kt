@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.steam.academy.lab01.domain.ManualInput
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -21,7 +22,9 @@ class SettingsRepository(private val context: Context) {
         val KEY_V = doublePreferencesKey("linear_v")
         val KEY_W = doublePreferencesKey("angular_w")
         val KEY_RECENT_IPS = stringPreferencesKey("recent_esp32_ips")
+        /** Obsoleta: solo se lee para migrar a KEY_MANUAL_INPUT. */
         val KEY_USE_JOYSTICK = booleanPreferencesKey("use_joystick")
+        val KEY_MANUAL_INPUT = stringPreferencesKey("manual_input")
         val KEY_DARK_THEME = booleanPreferencesKey("dark_theme")
     }
 
@@ -46,8 +49,16 @@ class SettingsRepository(private val context: Context) {
         raw.split(",").map { it.trim() }.filter { it.isNotBlank() }
     }
 
-    val useJoystickFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
-        preferences[KEY_USE_JOYSTICK] ?: true
+    /**
+     * Migra del booleano antiguo: sin esto, a quien ya tenia elegida la cruceta
+     * se le reiniciaria la preferencia al actualizar la app.
+     */
+    val manualInputFlow: Flow<ManualInput> = context.dataStore.data.map { preferences ->
+        ManualInput.fromKey(preferences[KEY_MANUAL_INPUT])
+            ?: when (preferences[KEY_USE_JOYSTICK]) {
+                false -> ManualInput.DPAD
+                else -> ManualInput.JOYSTICK
+            }
     }
 
     val darkThemeFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
@@ -97,9 +108,9 @@ class SettingsRepository(private val context: Context) {
         }
     }
 
-    suspend fun saveUseJoystick(useJoystick: Boolean) {
+    suspend fun saveManualInput(input: ManualInput) {
         context.dataStore.edit { preferences ->
-            preferences[KEY_USE_JOYSTICK] = useJoystick
+            preferences[KEY_MANUAL_INPUT] = input.name
         }
     }
 
